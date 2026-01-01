@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.full-width {
+  grid-column: span 2;
+}
+
+.feed {
+  max-height: 320px;
+  overflow-y: auto;
+  margin-top: 12px;
+}
+
+.post {
+  background: #1f2937;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.post span {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.post.positive {
+  border-left: 4px solid #22c55e;
+}
+
+.post.negative {
+  border-left: 4px solid #ef4444;
+}
+
+.post.neutral {
+  border-left: 4px solid #9ca3af;
+}
+.app-container {
+  padding: 24px;
+}
+
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}

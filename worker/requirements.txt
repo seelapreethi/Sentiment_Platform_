@@ -1,0 +1,9 @@
+sqlalchemy>=2.0
+asyncpg
+redis
+httpx
+tenacity
+transformers
+torch
+python-dotenv
+fastapi
