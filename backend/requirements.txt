@@ -8,10 +8,10 @@ python-dotenv
 redis
 httpx
 tenacity
-
+python-multipart
 # 🔽 IMPORTANT: CPU ONLY torch (no CUDA)
-torch==2.2.2+cpu
-transformers==4.36.2
+torch --index-url https://download.pytorch.org/whl/cputransformers==4.36.2
 pytest-asyncio
-numpy
+numpy<2.0.0
 pydantic
+transformers==4.36.2

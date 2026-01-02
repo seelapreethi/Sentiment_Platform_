@@ -1,15 +1,10 @@
-from shared.sentiment_analyzer import SentimentAnalyzer
+from shared.sentiment_analyzer import analyze_sentiment
 
-analyzer = SentimentAnalyzer()
+def test_positive():
+    assert analyze_sentiment("I love this")["label"] == "positive"
 
-def test_positive_sentiment():
-    result = analyzer.analyze("I love this product")
-    assert result["sentiment"] == "positive"
+def test_negative():
+    assert analyze_sentiment("This is terrible")["label"] == "negative"
 
-def test_negative_sentiment():
-    result = analyzer.analyze("This is terrible")
-    assert result["sentiment"] == "negative"
-
-def test_neutral_sentiment():
-    result = analyzer.analyze("The sky is blue")
-    assert result["sentiment"] == "neutral"
+def test_neutral():
+    assert analyze_sentiment("It is a table")["label"] == "neutral"
