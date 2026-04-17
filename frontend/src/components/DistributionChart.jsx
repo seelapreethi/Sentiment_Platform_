@@ -1,29 +1,33 @@
-import React from "react";
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 
-const COLORS = { positive: "#10b981", negative: "#ef4444", neutral: "#6b7280" };
+const COLORS = { positive: "#22c55e", negative: "#f43f5e", neutral: "#a1a1aa" };
 
-function DistributionChart({ data }) {
-  const chartData = Object.entries(data)
-    .filter(([_, value]) => value > 0)
-    .map(([name, value]) => ({ name, value }));
+export default function DistributionChart({ data }) {
+  const chartData = [
+    { name: "positive", value: data?.positive || 0 },
+    { name: "negative", value: data?.negative || 0 },
+    { name: "neutral", value: data?.neutral || 0 },
+  ];
 
-  if (chartData.length === 0) return <p>No data</p>;
+  const hasData = chartData.some((item) => item.value > 0);
 
   return (
-    <div className="bg-gray-800 rounded-lg p-4">
-      <h3 className="text-lg font-semibold mb-4">Sentiment Distribution</h3>
-      <ResponsiveContainer width="100%" height={250}>
-        <PieChart>
-          <Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-            {chartData.map((entry, index) => <Cell key={index} fill={COLORS[entry.name]} />)}
-          </Pie>
-          <Tooltip />
-          <Legend />
-        </PieChart>
-      </ResponsiveContainer>
+    <div className="panel h-[340px]">
+      <h3 className="panel-title">Sentiment Distribution</h3>
+      {!hasData ? (
+        <p className="empty-state">No sentiment data yet.</p>
+      ) : (
+        <ResponsiveContainer width="100%" height="90%">
+          <PieChart>
+            <Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={55} outerRadius={95} label>
+              {chartData.map((entry) => (
+                <Cell key={entry.name} fill={COLORS[entry.name]} />
+              ))}
+            </Pie>
+            <Tooltip />
+          </PieChart>
+        </ResponsiveContainer>
+      )}
     </div>
   );
 }
-
-export default DistributionChart;

@@ -1,8 +1,6 @@
-from database import SessionLocal
+from database import AsyncSessionLocal
+
 
 async def get_db():
-    db = SessionLocal()
-    try:
+    async with AsyncSessionLocal() as db:
         yield db
-    finally:
-        db.close()

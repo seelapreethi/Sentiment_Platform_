@@ -1,40 +1,28 @@
-from sqlalchemy import select, func, text
-from datetime import datetime
 import asyncio
 import os
+from datetime import datetime, timedelta
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from shared.models import SocialMediaPost, SentimentAnalysis, SentimentAlert
+
+from shared.models import SentimentAlert, SentimentAnalysis, SocialMediaPost
 
 
 class AlertService:
     def __init__(self, db: AsyncSession):
         self.db = db
-        self.NEG_RATIO_THRESHOLD = float(
-            os.getenv("ALERT_NEGATIVE_RATIO_THRESHOLD", 2.0)
-        )
-        self.WINDOW_MINUTES = int(
-            os.getenv("ALERT_WINDOW_MINUTES", 5)
-        )
-        self.MIN_POSTS = int(
-            os.getenv("ALERT_MIN_POSTS", 10)
-        )
+        self.NEG_RATIO_THRESHOLD = float(os.getenv("ALERT_NEGATIVE_RATIO_THRESHOLD", 2.0))
+        self.WINDOW_MINUTES = int(os.getenv("ALERT_WINDOW_MINUTES", 5))
+        self.MIN_POSTS = int(os.getenv("ALERT_MIN_POSTS", 10))
 
     async def check_thresholds(self):
-        since_stmt = func.now() - text(
-            f"INTERVAL '{self.WINDOW_MINUTES} minutes'"
-        )
+        window_end = datetime.utcnow()
+        window_start = window_end - timedelta(minutes=self.WINDOW_MINUTES)
 
         stmt = (
-            select(
-                SentimentAnalysis.sentiment_label,
-                func.count()
-            )
-            .join(
-                SocialMediaPost,
-                SocialMediaPost.post_id == SentimentAnalysis.post_id
-            )
-            .where(SocialMediaPost.created_at >= since_stmt)
+            select(SentimentAnalysis.sentiment_label, func.count())
+            .join(SocialMediaPost, SocialMediaPost.post_id == SentimentAnalysis.post_id)
+            .where(SocialMediaPost.created_at >= window_start)
             .group_by(SentimentAnalysis.sentiment_label)
         )
 
@@ -50,27 +38,30 @@ class AlertService:
             return None
 
         ratio = neg / pos
+        if ratio <= self.NEG_RATIO_THRESHOLD:
+            return None
 
-        if ratio > self.NEG_RATIO_THRESHOLD:
-            return {
-                "alert_type": "high_negative_ratio",
-                "threshold": self.NEG_RATIO_THRESHOLD,
-                "actual_ratio": ratio,
-                "metrics": {
-                    "positive": pos,
-                    "negative": neg,
-                    "neutral": neu,
-                    "total": total,
-                },
-            }
-
-        return None
+        return {
+            "alert_type": "high_negative_ratio",
+            "threshold": self.NEG_RATIO_THRESHOLD,
+            "actual_ratio": ratio,
+            "window_start": window_start,
+            "window_end": window_end,
+            "metrics": {
+                "positive": pos,
+                "negative": neg,
+                "neutral": neu,
+                "total": total,
+            },
+        }
 
     async def save_alert(self, alert: dict):
         record = SentimentAlert(
             alert_type=alert["alert_type"],
             threshold_value=alert["threshold"],
             actual_value=alert["actual_ratio"],
+            window_start=alert["window_start"],
+            window_end=alert["window_end"],
             post_count=alert["metrics"]["total"],
             details=alert,
         )
