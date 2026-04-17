@@ -1,22 +1,28 @@
+function sentimentClass(sentiment) {
+  if (sentiment === "positive") return "border-emerald-400/70";
+  if (sentiment === "negative") return "border-rose-400/70";
+  return "border-slate-400/60";
+}
+
 export default function RecentFeed({ posts = [] }) {
   return (
-    <div className="bg-gray-800 rounded-lg p-4 h-[400px] overflow-hidden flex flex-col">
-      <h3 className="text-lg font-semibold mb-3">Recent Posts Feed</h3>
-      <div className="flex-1 overflow-y-auto space-y-3 pr-2">
+    <div className="panel h-[360px]">
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="panel-title mb-0">Recent Live Posts</h3>
+        <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300">Streaming</span>
+      </div>
+      <div className="h-[290px] overflow-y-auto space-y-3 pr-1">
         {posts.length === 0 ? (
-          <p className="text-sm text-gray-400 italic text-center mt-10">Waiting for live data...</p>
+          <p className="empty-state">No events yet. Submit a post to kickstart the stream.</p>
         ) : (
-          posts.map((post, idx) => (
-            <div key={idx} className={`p-3 rounded bg-gray-900 border-l-4 ${
-              post.sentiment === 'positive' ? 'border-green-500' : 
-              post.sentiment === 'negative' ? 'border-red-500' : 'border-gray-500'
-            }`}>
-              <p className="text-sm leading-relaxed">{post.text}</p>
-              <div className="flex justify-between mt-2 text-[10px] text-gray-500 uppercase font-bold">
-                <span>{post.sentiment}</span>
-                <span>{post.timestamp || new Date().toLocaleTimeString()}</span>
+          posts.map((post) => (
+            <article key={post.post_id} className={`rounded-xl border-l-4 bg-slate-800/70 p-3 transition hover:bg-slate-800 ${sentimentClass(post.sentiment)}`}>
+              <p className="text-sm text-slate-100 leading-6">{post.text}</p>
+              <div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-wider text-slate-400">
+                <span>{post.source || "manual"}</span>
+                <span>{new Date(post.timestamp).toLocaleTimeString()}</span>
               </div>
-            </div>
+            </article>
           ))
         )}
       </div>

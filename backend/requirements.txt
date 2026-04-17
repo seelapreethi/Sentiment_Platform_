@@ -9,9 +9,11 @@ redis
 httpx
 tenacity
 python-multipart
-# 🔽 IMPORTANT: CPU ONLY torch (no CUDA)
-torch --index-url https://download.pytorch.org/whl/cputransformers==4.36.2
+# CPU-only torch
+torch --index-url https://download.pytorch.org/whl/cpu
+transformers==4.36.2
+pytest
 pytest-asyncio
+pytest-cov
 numpy<2.0.0
 pydantic
-transformers==4.36.2

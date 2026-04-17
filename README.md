@@ -1,175 +1,124 @@
-#  Real-Time Sentiment Analysis Platform
+# Real-Time Sentiment Analysis Platform
 
-## Project Title & Description
+A distributed full-stack app that ingests live text events, runs sentiment analysis, stores analytics, and streams real-time dashboard updates over WebSockets.
 
-The Real-Time Sentiment Analysis Platform is a distributed, containerized system that ingests text data, performs sentiment and emotion analysis using NLP models, stores results in a database, and serves real-time analytics through REST APIs and WebSockets. The platform provides a live dashboard for monitoring sentiment trends and system behavior in near real time.
+## Highlights
 
+- **Modern UI dashboard** with live metrics, trend chart, pie distribution, and feed.
+- **Realtime streaming** via FastAPI WebSocket endpoint.
+- **Microservice architecture**: backend API, worker, ingester, Redis, PostgreSQL, frontend.
+- **Deploy-ready Docker Compose** workflow.
+- **Manual post publisher** built into UI for demos and QA.
 
-##  Features
+---
 
-* Real-time sentiment analysis (positive, negative, neutral)
-* WebSocket-based live updates for dashboard metrics
-* Interactive dashboard with charts and KPIs
-* Distributed microservices architecture (6 services)
-* PostgreSQL for persistent storage
-* Redis for streaming and messaging
-* Scalable ingestion and worker services
-* **Recent Feed component (WebSocket-ready; backend currently emits aggregated sentiment updates)**
+## Architecture
 
+```
+Ingester -> Redis Stream -> Worker -> PostgreSQL <- Backend API + WS <- Frontend
+```
 
-##  Architecture Overview
+- `ingester/`: synthetic social stream generator.
+- `worker/`: consumes stream and writes sentiment analysis.
+- `backend/`: APIs, analytics, alerts, WebSocket updates.
+- `frontend/`: production-style React dashboard.
 
-The system is built using a microservices architecture with independent services for ingestion, processing, storage, and visualization.
+---
 
- See detailed architecture in **[ARCHITECTURE.md](./ARCHITECTURE.md)**
+## Quick Start (Local Docker)
 
-
-##  Prerequisites
-
-Ensure the following are installed on your system:
-
-* Docker **20.10+**
-* Docker Compose **v2.0+**
-* Minimum **4GB RAM**
-* Free ports: **3000**, **8000**
-* Internet access (for pulling Docker images)
-
-
-
-##  Quick Start (Copy-Paste Executable)
-
-# Clone repository
-git clone <repo-url>
-cd sentiment-platform
-
-# Copy environment template
+```bash
 cp .env.example .env
+docker compose up --build
+```
 
-# (Optional) Edit environment variables
-nano .env
+Services:
 
-# Start all services
-docker-compose up -d
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:8000
+- Health: http://localhost:8000/api/health
+- WebSocket: ws://localhost:8000/ws/sentiment
 
-# Wait for services to become healthy (30–60 seconds)
-docker-compose ps
+Stop:
 
-# Access dashboard
-# Open in browser:
-http://localhost:3000
+```bash
+docker compose down
+```
 
-# Stop services
-docker-compose down
+---
 
-##  Configuration
+## API Endpoints
 
-All configuration is managed via environment variables.
+### Core
 
-### Backend / Worker
+- `GET /api/health` – service & dependency health
+- `GET /api/posts` – list posts (+ sentiment metadata)
+- `POST /api/posts` – create and analyze a post
 
-* `DATABASE_URL` – PostgreSQL connection string
-* `REDIS_URL` – Redis connection string
+### Analytics
 
-### Ingestor
-
-* `REDIS_HOST` – Redis hostname
-* `REDIS_PORT` – Redis port
-* `REDIS_STREAM_NAME` – Redis stream name for posts
-
-### Alerting
-
-* `ALERT_NEGATIVE_RATIO_THRESHOLD` – Negative/Positive ratio threshold
-* `ALERT_WINDOW_MINUTES` – Sliding window size
-* `ALERT_MIN_POSTS` – Minimum posts to trigger alert
-
-
-##  API Documentation
-
-### REST Endpoints
-
-* `GET /api/posts` – Fetch analyzed posts
-* `POST /api/posts` – Submit a post for sentiment analysis
-* `GET /api/health` – Health check endpoint
+- `GET /api/sentiment/distribution?hours=24&source=twitter`
+- `GET /api/sentiment/aggregate?period=hour&source=reddit`
 
 ### WebSocket
 
-* `ws://localhost:8000/ws/sentiment`
+- `ws://localhost:8000/ws/sentiment`
+  - event `connected`
+  - event `sentiment_update`
+  - event `post`
 
-  * Sends real-time sentiment aggregates
-  * Message types:
+---
 
-    * `connected`
-    * `sentiment_update`
-    * `metrics_update`
-    * `alert`
+## Deployment Guide
 
+### Option A: Single VM (Docker Compose)
 
-##  Testing Instructions
+1. Provision VM (2 vCPU+ recommended).
+2. Install Docker + Docker Compose plugin.
+3. Copy project and `.env`.
+4. Set public URLs for frontend/backend via reverse proxy.
+5. Run:
 
-### Run Backend Tests
+```bash
+docker compose up --build -d
+```
 
+### Option B: Split Services (Cloud)
 
-docker-compose exec backend pytest -v
+- Deploy backend/worker/ingester as container services.
+- Use managed PostgreSQL + Redis.
+- Deploy frontend as static build (Vite) behind CDN.
+- Set env vars:
+  - `DATABASE_URL`
+  - `REDIS_URL`
+  - `VITE_API_URL`
+  - `VITE_WS_URL`
 
+---
 
-### Run Tests With Coverage
+## Development Commands
 
+Backend tests:
 
-docker-compose exec backend pytest --cov=backend --cov-report=term
+```bash
+cd backend
+pytest -q
+```
 
+Frontend build:
 
- **Target Coverage:** ≥70%
+```bash
+cd frontend
+npm install
+npm run build
+```
 
+---
 
-##  Troubleshooting
+## Resume-worthy Demo Flow
 
-### Dashboard loads but Recent Feed shows “Waiting for posts”
+1. Open dashboard.
+2. Submit a few contrasting posts from the "Publish Test Post" panel.
+3. Show live updates in KPI cards, trend chart, and recent feed.
+4. Explain microservice data path and alerting logic.
 
-This is expected behavior when the backend is configured to emit **aggregated sentiment updates only**.
-The feed component is WebSocket-ready and will populate automatically if post-level events are enabled.
-
-
-
-### Port 3000 not accessible
-
-* Ensure no other application is using port 3000
-* Check container status:
-
-
-docker-compose ps
-
-### WebSocket connection issues
-
-* Confirm backend is running:
-
-curl http://localhost:8000/api/health
-
-* Test WebSocket manually:
-
-wscat -c ws://localhost:8000/ws/sentiment
-
-
-
-##  Project Structure
-
-sentiment-platform/
-├── backend/
-│   ├── api/
-│   ├── services/
-│   ├── tests/
-│   └── main.py
-├── frontend/
-│   ├── src/
-│   └── Dockerfile
-├── ingester/
-├── worker/
-├── shared/
-├── docker-compose.yml
-├── .env.example
-├── README.md
-└── ARCHITECTURE.md
-
-
-##  License
-
-This project is licensed under the **MIT License**.

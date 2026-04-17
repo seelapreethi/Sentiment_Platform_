@@ -78,7 +78,7 @@ async def sentiment_aggregate(
         buckets[ts_key]["total_count"] += count
 
     data = []
-    for ts, values in buckets.items():
+    for ts, values in sorted(buckets.items()):
         data.append({
             "timestamp": ts,
             "positive": values["positive_count"],
@@ -123,7 +123,9 @@ async def sentiment_distribution(
     result = await db.execute(stmt)
     rows = result.all()
 
-    counts = {label: count for label, count in rows}
+    counts = {"positive": 0, "negative": 0, "neutral": 0}
+    for label, count in rows:
+        counts[label] = count
     total = sum(counts.values())
 
     return {

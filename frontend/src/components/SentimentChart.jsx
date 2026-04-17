@@ -1,33 +1,30 @@
-import React from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 
-const COLORS = { positive: "#10b981", negative: "#ef4444", neutral: "#6b7280" };
-
-function SentimentChart({ data }) {
-  if (!data || data.length === 0) return <p>No data</p>;
-
-  const formattedData = data.map(d => ({
-    ...d,
-    timestamp: new Date(d.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+export default function SentimentChart({ data }) {
+  const formatted = (data || []).map((point) => ({
+    ...point,
+    timestamp: new Date(point.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
   }));
 
   return (
-    <div className="bg-gray-800 rounded-lg p-4">
-      <h3 className="text-lg font-semibold mb-4">Sentiment Trend (Last 24 Hours)</h3>
-      <ResponsiveContainer width="100%" height={300}>
-        <LineChart data={formattedData}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="timestamp" />
-          <YAxis />
-          <Tooltip />
-          <Legend />
-          <Line type="monotone" dataKey="positive" stroke={COLORS.positive} />
-          <Line type="monotone" dataKey="negative" stroke={COLORS.negative} />
-          <Line type="monotone" dataKey="neutral" stroke={COLORS.neutral} />
-        </LineChart>
-      </ResponsiveContainer>
+    <div className="panel h-[360px]">
+      <h3 className="panel-title">Live Trend</h3>
+      {formatted.length === 0 ? (
+        <p className="empty-state">Waiting for live stream...</p>
+      ) : (
+        <ResponsiveContainer width="100%" height="88%">
+          <LineChart data={formatted}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+            <XAxis dataKey="timestamp" stroke="#94a3b8" />
+            <YAxis stroke="#94a3b8" allowDecimals={false} />
+            <Tooltip />
+            <Legend />
+            <Line type="monotone" dataKey="positive" stroke="#22c55e" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="negative" stroke="#f43f5e" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="neutral" stroke="#94a3b8" strokeWidth={2} dot={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      )}
     </div>
   );
 }
-
-export default SentimentChart;
